@@ -1,0 +1,9 @@
+{
+  "name": "Pocket Asterhold",
+  "short_name": "Asterhold",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#14191d",
+  "theme_color": "#171b20",
+  "icons": []
+}

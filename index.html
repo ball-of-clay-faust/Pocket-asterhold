@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171b20"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pocket Asterhold — Phase 0</title>
+<style>
+:root{--bg:#14191d;--panel:#20282d;--panel2:#29343a;--ink:#eee5d5;--muted:#a6aaa5;--gold:#d3a65b;--line:#455159;--red:#b95c4d;--green:#83a987}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#29343a 0,#14191d 65%);color:var(--ink);font:16px/1.45 Georgia,serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:12px 12px 40px}
+header{padding:14px 8px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.kicker{font:11px/1.2 system-ui;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
+h1{font-size:25px;letter-spacing:.07em;margin:5px 0 2px}h2{font-size:20px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px;color:var(--gold)}
+p{margin:6px 0 10px}.muted,small{color:var(--muted)}.panel{background:linear-gradient(145deg,var(--panel),#1b2227);border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0;box-shadow:0 5px 18px #0003}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.stat{background:#11171b;border:1px solid var(--line);padding:7px;border-radius:8px;text-align:center}.stat b{display:block;font-size:18px;color:var(--gold)}.stat span{font:10px system-ui;color:var(--muted);letter-spacing:.1em}
+button,select,input{font:inherit;color:var(--ink);background:#303c43;border:1px solid #56646b;border-radius:8px;padding:10px 12px}button{cursor:pointer;transition:.12s}button:hover{border-color:var(--gold);filter:brightness(1.12)}button:active{transform:scale(.98)}button.primary{background:#76572e;border-color:#b38a4c;color:#fff}button.danger{background:#542f2d;border-color:#92534b}button:disabled{opacity:.35;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.loc{min-height:76px;text-align:left;background:#222c32}.loc strong{display:block;color:var(--gold);font-size:15px}.loc small{display:block;margin-top:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tabs button{flex:1;min-width:90px;padding:8px 5px;font:13px system-ui}
+.action{width:100%;text-align:left;margin:5px 0;background:#303a40}.action strong{color:var(--gold)}.action small{display:block}
+.notice{padding:9px 11px;border-left:3px solid var(--gold);background:#11171b;border-radius:5px;margin:8px 0}
+.good{color:var(--green)}.bad{color:#e08a7c}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #39434a}.item:last-child{border:0}
+.bar{height:8px;background:#11171b;border-radius:8px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:var(--red)}
+label{display:block;color:var(--muted);font:12px system-ui;margin:8px 0 4px}input,select{width:100%}.stepper{display:flex;align-items:center;gap:8px}.stepper button{padding:5px 10px}.stepper b{min-width:20px;text-align:center}
+footer{color:var(--muted);font:11px system-ui;text-align:center;padding:14px}
+@media(min-width:600px){.grid.locations{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><main>
+<header><div class="kicker">A frontier settlement on a fragment of Xiltharn</div><h1>POCKET ASTERHOLD</h1><div class="muted">Asterhold Gulch · Phase 0 playable foundation</div></header>
+<div id="app" aria-live="polite"></div><footer>Progress saves automatically on this device. Use Save / Load to carry it elsewhere.</footer>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const LOCATIONS=[
+{id:"alehouse",name:"Astral Alehouse",desc:"Tobin Quill’s tavern is the town’s social hub: warm light, rough tables, and discreet conversations.",tag:"Rumors & people"},
+{id:"workshop",name:"Brightspark’s Innovations",desc:"Fenna Brightspark’s workshop is crowded with gadgets, repairs, and experimental devices.",tag:"Devices & tinkering"},
+{id:"forge",name:"Blackhand Forge",desc:"Dorin Blackhand’s forge rings with practical work and the occasional unusual piece of mine metal.",tag:"Weapons & repairs"},
+{id:"sheriff",name:"Sheriff Morwen’s Office",desc:"A modest office where Lana Morwen handles investigations, disputes, and local trouble.",tag:"Notices & work"},
+{id:"council",name:"Council Chambers",desc:"Town records, hearings, and political negotiations pass through Councillor Regis Varn’s hands.",tag:"Records & politics"},
+{id:"healing",name:"Mira’s Healing Haven",desc:"Mira Thistledown treats miners and townsfolk with a blend of magic and technology.",tag:"Recovery"},
+{id:"market",name:"Asterhold Market",desc:"Local supplies and off-world goods share the stalls. Prices reflect a settlement dependent on incoming transport.",tag:"Supplies & trade"},
+{id:"dock",name:"Spelljammer Dock / Railyard",desc:"The dock and railyard connect Asterhold to wider Wildspace. Freight, crews, and rumors pass through.",tag:"Arrivals & departures"}
+];
+const CLASSES={
+Fighter:{hp:14,stats:{str:3,dex:1,con:3,int:0,wis:1,cha:0},gear:["Iron-bound cudgel","Work leathers"],desc:"Durable and direct. Better at physical challenges."},
+Rogue:{hp:10,stats:{str:1,dex:3,con:1,int:2,wis:1,cha:1},gear:["Balanced knife","Reinforced coat"],desc:"Quick and observant. Better at nimble and investigative challenges."},
+Wizard:{hp:8,stats:{str:0,dex:1,con:1,int:3,wis:2,cha:1},gear:["Arcane focus","Padded coat"],desc:"Clever and attuned. Better at technical and lore challenges."},
+Ranger:{hp:12,stats:{str:2,dex:2,con:2,int:0,wis:2,cha:0},gear:["Hunting spear","Travel leathers"],desc:"Capable outdoors and alert to danger."},
+Artificer:{hp:10,stats:{str:0,dex:1,con:2,int:3,wis:1,cha:1},gear:["Tinker’s tools","Padded coat"],desc:"A practical inventor with an edge around machinery."}
+};
+const fresh=()=>({made:false,name:"",klass:"Fighter",stats:{str:2,dex:2,con:2,int:2,wis:2,cha:2},hp:14,maxhp:14,gp:20,xp:0,level:1,loc:"town",inventory:[],equipped:{weapon:"",armor:""},flags:{},journal:[],log:["You arrive in Asterhold Gulch. The town is busy, wary, and very much alive."],lastCheck:""});
+let S=load();
+function load(){try{let x=JSON.parse(localStorage.getItem("pocketAsterholdSave"));if(x&&x.version===1)return x.state}catch(e){}return fresh()}
+function persist(){try{localStorage.setItem("pocketAsterholdSave",JSON.stringify({version:1,state:S}))}catch(e){}}
+function say(t){S.log.unshift(t);S.log=S.log.slice(0,12);persist()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function bonus(k){return Number(S.stats[k]||0)}
+function weaponBonus(){return S.equipped.weapon==="Blackhand’s balanced hammer"?2:S.equipped.weapon==="Mining pick"?1:0}
+function armorBonus(){return S.equipped.armor==="Reinforced work coat"?1:S.equipped.armor==="Blackhand’s scale vest"?2:0}
+function render(){
+ const app=$("#app"); if(!S.made){app.innerHTML=creator();bind();return}
+ app.innerHTML=`
+ <section class="panel">
+ <div class="row between"><div><h2>${esc(S.name)}</h2><div class="muted">Level ${S.level} ${S.klass} · ${S.xp} XP</div></div><div><button data-act="sheet">Character</button> <button data-act="save">Save / Load</button></div></div>
+ <div class="row between"><b>Health ${S.hp}/${S.maxhp}</b><b>${S.gp} gp</b></div><div class="bar"><i style="width:${100*S.hp/S.maxhp}%"></i></div>
+ <div class="stats">${Object.entries({STR:"str",DEX:"dex",CON:"con",INT:"int",WIS:"wis",CHA:"cha"}).map(([n,k])=>`<div class="stat"><b>${bonus(k)>=0?"+":""}${bonus(k)}</b><span>${n}</span></div>`).join("")}</div>
+ </section>
+ <nav class="tabs"><button data-act="town">Town</button><button data-act="inventory">Inventory</button><button data-act="journal">Journal</button><button data-act="save">Save / Load</button></nav>
+ ${S.view==="sheet"?sheet():S.view==="inventory"?inventory():S.view==="journal"?journal():S.view==="save"?savePanel():S.view==="place"?place():town()}
+ <section class="panel"><h3>Recent events</h3>${S.log.slice(0,4).map(x=>`<div class="notice">${esc(x)}</div>`).join("")}</section>`;
+ bind();
+}
+function creator(){let c=CLASSES[$("#classPick")?.value||"Fighter"]||CLASSES.Fighter;let name=$("#heroName")?.value||"";return `<section class="panel"><h2>Create your adventurer</h2><p class="muted">You are one adventurer arriving in Asterhold. Your choices affect checks, health, and equipment.</p>
+ <label>Adventurer’s name</label><input id="heroName" maxlength="24" placeholder="Name your character" value="${esc(name)}">
+ <label>Archetype</label><select id="classPick">${Object.keys(CLASSES).map(k=>`<option ${k===( $("#classPick")?.value||"Fighter")?"selected":""}>${k}</option>`).join("")}</select>
+ <div class="notice" id="classDesc">${c.desc} Starting health: ${c.hp}. Starting gear: ${c.gear.join(", ")}.</div>
+ <h3>Assign ability points</h3><p class="muted">You have 12 points. Each ability starts at 0; assign all 12. Your archetype grants its own bonuses after assignment.</p>
+ <div id="alloc">${["str","dex","con","int","wis","cha"].map(k=>`<div class="item"><span>${k.toUpperCase()}</span><div class="stepper"><button data-stat="${k}" data-delta="-1">−</button><b id="v-${k}">2</b><button data-stat="${k}" data-delta="1">+</button></div></div>`).join("")}</div>
+ <div class="row between"><span>Points assigned: <b id="spent">12</b> / 12</span><button class="primary" data-act="create">Begin in Asterhold</button></div>
+ <div class="muted" id="createError"></div></section>`}
+function town(){return `<section class="panel"><h2>Asterhold Gulch</h2><p>The asteroid fragment of Xiltharn has its own atmosphere, weather, and working frontier town. The mine supports a few hundred workers; nearly everything else depends on it.</p><div class="notice">Where will you go?</div><div class="grid locations">${LOCATIONS.map(l=>`<button class="loc" data-loc="${l.id}"><strong>${l.name}</strong><small>${l.tag}</small></button>`).join("")}</div></section>`}
+function place(){let l=LOCATIONS.find(x=>x.id===S.loc);return `<section class="panel"><button data-act="town">← Town</button><h2 style="margin-top:10px">${l.name}</h2><p>${l.desc}</p>${placeActions()}</section>`}
+function action(label,sub,act,extra=""){return `<button class="action" data-act="${act}" ${extra}><strong>${label}</strong><small>${sub}</small></button>`}
+function placeActions(){switch(S.loc){
+case"alehouse":return `<h3>Tobin Quill</h3><p>Warm, lively, and attentive to the room. Tobin knows how to let a silence do the work.</p>${action("Buy a meal — 2 gp","Restore 2 health. Once per visit.","meal",S.hp>=S.maxhp?"disabled":"")}${action("Ask Tobin what’s happening","Hear a local rumor and record it in your journal.","rumor",S.flags.rumor?"disabled":"")}${action("Listen to the room","A chance to pick up something useful. Uses Wisdom.","listen")}`;
+case"workshop":return `<h3>Fenna Brightspark</h3><p>Gears, copper coils, and half-finished contraptions crowd the benches.</p>${action("Inspect the humming device","Make an Intelligence check. A success earns a useful component; failure costs a little time and health.","device",S.flags.device?"disabled":"")}${action("Ask about repairs","Fenna explains what she can repair. More options can be added in later phases.","repair")}`;
+case"forge":return `<h3>Dorin Blackhand</h3><p>Dorin values craftsmanship and practical tools. He has a few pieces suitable for a working adventurer.</p>${shopItem("Mining pick","A sturdy tool. +1 on Strength checks.","8 gp","buyPick")}${shopItem("Blackhand’s balanced hammer","A finely balanced weapon. +2 attack rating for future combat.","18 gp","buyHammer")}${shopItem("Reinforced work coat","Protective layers. +1 defense rating.","10 gp","buyCoat")}${shopItem("Blackhand’s scale vest","Excellent protection. +2 defense rating.","24 gp","buyVest")}${action("Ask about unusual mine metal","Dorin mentions amber retrieval work and unusual material from the mine.","amber")}`;
+case"sheriff":return `<h3>Sheriff Lana Morwen</h3><p>Direct, no-nonsense, and responsible for keeping local trouble from becoming town-wide trouble.</p>${action("Read the public notice board","Take a straightforward errand: recover a dropped freight ledger tag at the railyard.","notice",S.flags.jobTaken?"disabled":"")}${action("Ask about local disturbances","Learn what the sheriff is willing to say publicly.","disturbance")}${S.flags.jobDone?'<div class="notice good">You completed the railyard errand. Sheriff Morwen has paid you.</div>':""}`;
+case"council":return `<h3>Councillor Regis Varn</h3><p>A friendly, smooth-talking halfling politician who keeps one eye on the town’s interests and the other on its records.</p>${action("Consult the public town register","Learn the town’s official account of the mine and its workforce.","records",S.flags.records?"disabled":"")}${action("Ask about the mine’s ownership","Hear the public explanation of the Stellar Vein Consortium.","ownership")}`;
+case"healing":return `<h3>Mira Thistledown</h3><p>Compassionate and capable, Mira treats miners and townsfolk with a mixture of magic and technology.</p>${action("Receive treatment — 5 gp","Restore all health.","heal",S.hp>=S.maxhp?"disabled":S.gp<5?"disabled":"")}${action("Ask about recent injuries","Mira describes a pattern of strange injuries without revealing more than she knows.","injuries",S.flags.injuries?"disabled":"")}`;
+case"market":return `<h3>Market stalls</h3><p>Supplies arrive by ship and train. The market is practical rather than luxurious.</p>${shopItem("Field ration","A simple meal. Restore 3 health when used.","3 gp","buyRation")}${shopItem("Repair kit","A compact kit for field maintenance. Useful later.","6 gp","buyKit")}${action("Sell a spare field ration","Sell one ration for 1 gp.","sellRation",!S.inventory.includes("Field ration")?"disabled":"")}${action("Use a field ration","Restore 3 health.","useRation",S.hp>=S.maxhp||!S.inventory.includes("Field ration")?"disabled":"")}`;
+case"dock":return `<h3>Dockmaster’s freight desk</h3><p>Crates are tallied, manifests checked, and crews move between the dock and railyard.</p>${action("Search for the missing freight ledger tag","A small practical errand. Use Dexterity or Intelligence; success earns 12 gp and experience.","freight",S.flags.jobDone?"disabled":"")}${action("Check the arrival board","See the publicly posted transport information.","arrivals")}`;
+}}
+function shopItem(n,d,c,a){return `<div class="item"><div><b>${n}</b><br><small>${d}</small></div><button data-act="${a}" ${S.gp<parseInt(c)?"disabled":""}>${c}</button></div>`}
+function sheet(){return `<section class="panel"><button data-act="town">← Back</button><h2>Character record</h2><h3>${esc(S.name)} · Level ${S.level} ${S.klass}</h3><p>Health ${S.hp}/${S.maxhp} · ${S.gp} gp · ${S.xp} XP</p><div class="stats">${Object.entries(S.stats).map(([k,v])=>`<div class="stat"><b>${v>=0?"+":""}${v}</b><span>${k.toUpperCase()}</span></div>`).join("")}</div><p><b>Weapon:</b> ${S.equipped.weapon||"None"}<br><b>Armor:</b> ${S.equipped.armor||"None"}</p><p class="muted">Attack and defense ratings are recorded for the combat phase. Checks use your relevant ability score plus a random d20 roll.</p></section>`}
+function inventory(){return `<section class="panel"><button data-act="town">← Back</button><h2>Inventory & equipment</h2><p><b>Equipped weapon:</b> ${S.equipped.weapon||"None"} · <b>Armor:</b> ${S.equipped.armor||"None"}</p>${S.inventory.length?S.inventory.map((it,i)=>`<div class="item"><span>${esc(it)}</span><button data-equip="${i}">Equip / use</button></div>`).join(""):"<p class='muted'>Your pack is empty.</p>"}</section>`}
+function journal(){return `<section class="panel"><button data-act="town">← Back</button><h2>Journal & discoveries</h2>${S.journal.length?S.journal.map(x=>`<div class="notice">${esc(x)}</div>`).join(""):"<p class='muted'>No discoveries recorded yet. Talk to people and explore the town.</p>"}</section>`}
+function savePanel(){let code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));return `<section class="panel"><button data-act="town">← Back</button><h2>Save / Load</h2><p>Your game saves automatically on this device. This portable code lets you move the save to another browser or device.</p><label>Save code</label><textarea id="saveCode" rows="5" style="width:100%;background:#11171b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px">${code}</textarea><div class="row"><button data-act="copy">Copy save code</button><button data-act="loadcode">Load pasted code</button><button class="danger" data-act="newgame">New game</button></div><div id="saveMsg" class="muted"></div></section>`}
+function bind(){
+ $("#classPick")?.addEventListener("change",()=>{let c=CLASSES[$("#classPick").value];$("#classDesc").textContent=`${c.desc} Starting health: ${c.hp}. Starting gear: ${c.gear.join(", ")}.`});
+ document.querySelectorAll("[data-stat]").forEach(b=>b.addEventListener("click",()=>{let k=b.dataset.stat, vals=getAlloc();let total=Object.values(vals).reduce((a,x)=>a+x,0);if(+b.dataset.delta<0&&vals[k]>0)vals[k]--;if(+b.dataset.delta>0&&total<12)vals[k]++;document.querySelectorAll("[data-stat]").forEach(x=>{$("#v-"+x.dataset.stat).textContent=vals[x.dataset.stat]});$("#spent").textContent=Object.values(vals).reduce((a,x)=>a+x,0)}));
+ document.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>doAct(b.dataset.act)));
+ document.querySelectorAll("[data-loc]").forEach(b=>b.addEventListener("click",()=>{S.loc=b.dataset.loc;S.view="place";say(`You visit ${LOCATIONS.find(x=>x.id===S.loc).name}.`);render()}));
+ document.querySelectorAll("[data-equip]").forEach(b=>b.addEventListener("click",()=>equip(+b.dataset.equip)));
+}
+function getAlloc(){let o={};["str","dex","con","int","wis","cha"].forEach(k=>o[k]=+($("#v-"+k)?.textContent||2));return o}
+function doAct(a){switch(a){
+case"create":{let name=$("#heroName").value.trim(),klass=$("#classPick").value,alloc=getAlloc();if(!name){$("#createError").textContent="Give your adventurer a name first.";return}if(Object.values(alloc).reduce((x,y)=>x+y,0)!==12){$("#createError").textContent="Assign all 12 points before beginning.";return}let c=CLASSES[klass];S=fresh();S.made=true;S.name=name;S.klass=klass;S.stats=Object.fromEntries(Object.keys(alloc).map(k=>[k,alloc[k]+c.stats[k]]));S.maxhp=c.hp+S.stats.con*2;S.hp=S.maxhp;S.inventory=[...c.gear,"Field ration"];S.equipped.weapon=c.gear[0];S.equipped.armor=c.gear[1];S.view="town";S.journal.push("You arrived in Asterhold Gulch aboard a spelljamming route. The town is a frontier mining settlement on an asteroid fragment of Xiltharn.");say(`You begin your life in Asterhold as a ${klass}.`);render();return}
+case"town":S.view="town";render();return;case"sheet":S.view="sheet";render();return;case"inventory":S.view="inventory";render();return;case"journal":S.view="journal";render();return;case"save":S.view="save";render();return;
+case"meal":spend(2);S.hp=Math.min(S.maxhp,S.hp+2);say("You eat a hot meal at the Astral Alehouse. (+2 health)");break;
+case"rumor":S.flags.rumor=true;S.journal.push("Tobin Quill says the mine has had odd incidents lately. Workers speak of strange lights near the entrance and whispers from below.");say("Tobin lowers his voice: “The mine’s had odd incidents. Lights near the entrance. Workers hearing whispers where there shouldn’t be any.”");break;
+case"listen":check("wis",11,"You catch a dockhand mentioning a delayed freight manifest. The detail may matter.","The room is loud tonight; you learn nothing useful.");break;
+case"device":check("int",12,"Fenna’s humming device settles into a steady rhythm. She gives you a spare calibration coil. (+1 component)","The device spits a spark. You take 1 damage and Fenna shuts it down.");if(S.lastCheck==="success"){S.inventory.push("Calibration coil");S.flags.device=true;}else S.flags.device=true;break;
+case"repair":say("Fenna can repair and modify devices, but she wants to understand what she is working on first. You make a note to return with something unusual.");S.journal.push("Fenna Brightspark is curious about unfamiliar machinery and ancient technology.");break;
+case"buyPick":buy("Mining pick",8);break;case"buyHammer":buy("Blackhand’s balanced hammer",18);break;case"buyCoat":buy("Reinforced work coat",10);break;case"buyVest":buy("Blackhand’s scale vest",24);break;
+case"amber":S.journal.push("Dorin Blackhand mentioned amber retrieval work and unusual material from the mine. The mine may hold more than ordinary ore.");say("Dorin: “There’s amber down there worth retrieving. Not ordinary amber, either. I’d pay for a clean sample.”");break;
+case"notice":S.flags.jobTaken=true;S.journal.push("Sheriff Morwen asked you to recover a missing freight ledger tag at the railyard.");say("Morwen points to a notice: a freight ledger tag has gone missing near the railyard. Recover it and report back.");break;
+case"disturbance":say("Morwen says there have been complaints about strange lights near the mine, but she has no evidence of a crime. “Bring me facts, not ghost stories.”");S.journal.push("Sheriff Morwen has heard complaints about strange lights near the mine. She wants evidence.");break;
+case"records":S.flags.records=true;S.journal.push("The public register confirms the Stellar Vein Consortium operates the mine and employs a few hundred workers. Asterhold depends on incoming transport for ordinary supplies.");say("The register lists the Stellar Vein Consortium as mine operator. The mine employs a few hundred workers; the settlement relies on incoming transport for ordinary supplies.");break;
+case"ownership":say("Regis explains that the Stellar Vein Consortium operates mining ventures across Wildspace. It brings employment and supplies, but profit can come before worker safety.");S.journal.push("The Stellar Vein Consortium provides essential work and supplies, but its priorities can conflict with worker safety.");break;
+case"heal":if(S.gp>=5&&S.hp<S.maxhp){spend(5);S.hp=S.maxhp;say("Mira treats your injuries. You are fully restored.");}break;
+case"injuries":S.flags.injuries=true;S.journal.push("Mira has treated injuries caused by enchanted creatures from the temple, but she has concealed the source to avoid panic.");say("Mira says some recent injuries do not look like ordinary mining accidents. She will not speculate without evidence.");break;
+case"buyRation":buy("Field ration",3);break;case"buyKit":buy("Repair kit",6);break;
+case"sellRation":{let i=S.inventory.indexOf("Field ration");if(i>=0){S.inventory.splice(i,1);S.gp++;say("You sell a spare ration for 1 gp.");}break}
+case"useRation":{let i=S.inventory.indexOf("Field ration");if(i>=0){S.inventory.splice(i,1);S.hp=Math.min(S.maxhp,S.hp+3);say("You eat a field ration. (+3 health)");}break}
+case"freight":{let n=roll();let mod=Math.max(S.stats.dex,S.stats.int);let total=n+mod;S.lastCheck=total>=12?"success":"failure";if(S.lastCheck==="success"){S.flags.jobDone=true;S.gp+=12;S.xp+=15;levelCheck();S.journal.push("You recovered the freight ledger tag and were paid by the dockmaster. Sheriff Morwen’s errand is complete.");say(`You locate the tag behind a stack of cargo. Check ${n}+${mod}=${total}: success. The dockmaster pays 12 gp and 15 XP.`)}else{S.hp=Math.max(1,S.hp-2);say(`You search the wrong cargo stacks and take a spill. Check ${n}+${mod}=${total}: failure. You lose 2 health, but can try again.`)}break}
+case"arrivals":say("The board lists routine freight and passenger traffic. No special arrival is posted today.");break;
+case"copy":{let t=$("#saveCode");t.select();document.execCommand("copy");$("#saveMsg").textContent="Save code copied if clipboard access is permitted by this browser.";return}
+case"loadcode":{try{let x=JSON.parse(decodeURIComponent(escape(atob($("#saveCode").value.trim()))));if(!x.made)throw Error();S=x;persist();render()}catch(e){$("#saveMsg").textContent="That code could not be loaded. Check that it is complete."; }return}
+case"newgame":if(confirm("Start a new adventurer? This replaces the current save on this device.")){S=fresh();persist();render()}return;
+}persist();render()}
+function spend(n){S.gp-=n}
+function buy(n,c){if(S.gp<c||S.inventory.includes(n)){say("You cannot afford that, or you already own one.");return}S.gp-=c;S.inventory.push(n);say(`You purchase ${n} for ${c} gp.`)}
+function roll(){return 1+Math.floor(Math.random()*20)}
+function check(k,dc,success,failure){let n=roll(),m=S.stats[k],total=n+m;S.lastCheck=total>=dc?"success":"failure";if(total>=dc){say(`${success} (d20 ${n} + ${m} = ${total}; DC ${dc})`);S.journal.push(success)}else{if(failure.includes("damage"))S.hp=Math.max(1,S.hp-1);say(`${failure} (d20 ${n} + ${m} = ${total}; DC ${dc})`)}}
+function levelCheck(){let need=S.level*30;if(S.xp>=need){S.xp-=need;S.level++;S.maxhp+=2;S.hp=Math.min(S.maxhp,S.hp+2);say(`You reach level ${S.level}. Maximum health increases by 2.`)}}
+function equip(i){let it=S.inventory[i];if(!it)return;if(["Iron-bound cudgel","Balanced knife","Hunting spear","Tinker’s tools","Arcane focus","Mining pick","Blackhand’s balanced hammer"].includes(it)){S.equipped.weapon=it;say(`${it} equipped.`)}else if(["Work leathers","Reinforced coat","Padded coat","Travel leathers","Reinforced work coat","Blackhand’s scale vest"].includes(it)){S.equipped.armor=it;say(`${it} equipped.`)}else if(it==="Field ration"){S.inventory.splice(i,1);S.hp=Math.min(S.maxhp,S.hp+3);say("You consume a field ration. (+3 health)")}else say(`${it} is kept safely in your pack.`);S.view="inventory";persist();render()}
+render();
+</script></body></html>
